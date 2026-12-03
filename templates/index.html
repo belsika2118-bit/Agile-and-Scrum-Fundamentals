@@ -1,0 +1,320 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TaskFlow - Agile Task Management</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .stat {
+            background: #eaf1ff;
+            padding: 15px;
+            flex: 1;
+            min-width: 130px;
+            border-radius: 8px;
+        }
+
+        input, textarea, select, button {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #2457a6;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #2457a6;
+            color: white;
+        }
+
+        .message {
+            color: green;
+            padding: 10px;
+            background: #e5f5e9;
+        }
+
+        .columns {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .column {
+            flex: 1;
+            min-width: 220px;
+            background: #f1f3f7;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .task {
+            background: white;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #2457a6;
+        }
+
+        .delete {
+            background: #b83232;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>TaskFlow - Agile & Scrum Board</h1>
+
+    <p>Manage Product Backlog, Sprint Backlog and task progress.</p>
+
+    {% if message %}
+        <div class="message">{{ message }}</div>
+    {% endif %}
+
+    <!-- Dashboard -->
+
+    <div class="card stats">
+
+        <div class="stat">
+            <h3>Total Stories</h3>
+            <p>{{ total }}</p>
+        </div>
+
+        <div class="stat">
+            <h3>To Do</h3>
+            <p>{{ todo }}</p>
+        </div>
+
+        <div class="stat">
+            <h3>In Progress</h3>
+            <p>{{ in_progress }}</p>
+        </div>
+
+        <div class="stat">
+            <h3>Done</h3>
+            <p>{{ done }}</p>
+        </div>
+
+    </div>
+
+    <!-- Add User Story -->
+
+    <div class="card">
+
+        <h2>Add User Story</h2>
+
+        <form method="POST">
+
+            <input type="text"
+                   name="title"
+                   placeholder="User Story Title"
+                   required>
+
+            <textarea name="description"
+                      placeholder="As a user, I want... so that..."
+                      required></textarea>
+
+            <label>Priority</label>
+
+            <select name="priority" required>
+                <option value="">Select Priority</option>
+
+                {% for priority in priorities %}
+                <option value="{{ priority }}">
+                    {{ priority }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <label>Assign to Sprint</label>
+
+            <select name="sprint">
+                <option value="">Product Backlog</option>
+
+                {% for sprint in sprints %}
+                <option value="{{ sprint.name }}">
+                    {{ sprint.name }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit">Add User Story</button>
+
+        </form>
+
+    </div>
+
+    <!-- Product Backlog -->
+
+    <div class="card">
+
+        <h2>Product Backlog</h2>
+
+        {% for story in stories %}
+            {% if not story.sprint %}
+
+                <div class="task">
+
+                    <h3>US-{{ story.id }}: {{ story.title }}</h3>
+
+                    <p>{{ story.description }}</p>
+
+                    <p>Priority: {{ story.priority }}</p>
+
+                    <p>Status: {{ story.status }}</p>
+
+                    <form method="POST"
+                          action="/update/{{ story.id }}">
+
+                        <select name="status">
+                            {% for status in statuses %}
+                            <option value="{{ status }}"
+                                {% if status == story.status %}
+                                    selected
+                                {% endif %}>
+                                {{ status }}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        <button type="submit">
+                            Update Status
+                        </button>
+
+                    </form>
+
+                    <form method="POST"
+                          action="/delete/{{ story.id }}">
+
+                        <button class="delete"
+                                type="submit">
+                            Delete Story
+                        </button>
+
+                    </form>
+
+                </div>
+
+            {% endif %}
+        {% endfor %}
+
+    </div>
+
+    <!-- Sprint Backlog / Kanban Board -->
+
+    {% for sprint in sprints %}
+
+    <div class="card">
+
+        <h2>{{ sprint.name }}</h2>
+
+        <h4>Sprint Goal: {{ sprint.goal }}</h4>
+
+        <div class="columns">
+
+            {% for status in statuses %}
+
+            <div class="column">
+
+                <h3>{{ status }}</h3>
+
+                {% for story in stories %}
+
+                    {% if story.sprint == sprint.name
+                          and story.status == status %}
+
+                        <div class="task">
+
+                            <h4>
+                                US-{{ story.id }}:
+                                {{ story.title }}
+                            </h4>
+
+                            <p>{{ story.description }}</p>
+
+                            <p>Priority: {{ story.priority }}</p>
+
+                            <form method="POST"
+                                  action="/update/{{ story.id }}">
+
+                                <select name="status">
+                                    {% for s in statuses %}
+                                    <option value="{{ s }}"
+                                        {% if s == story.status %}
+                                            selected
+                                        {% endif %}>
+                                        {{ s }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+
+                                <button type="submit">
+                                    Move Task
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+</body>
+</html>
